@@ -30,6 +30,7 @@ const app = express();
 const server = createServer(app);
 const webSocketServer = new WebSocketServer({ noServer: true });
 const authCookieName = 'token';
+const loginFailureMessage = 'Wrong email or password. New here? Register.';
 const publicAssetsPath = path.join(__dirname, 'public');
 const frontendIndexPath = path.join(publicAssetsPath, 'index.html');
 let usersCollection;
@@ -116,12 +117,12 @@ app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body || {};
     if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
-      return res.status(401).send({ msg: 'Unauthorized' });
+      return res.status(401).send({ msg: loginFailureMessage });
     }
 
     const user = await findUser('email', email.trim());
     if (!user || !(await bcrypt.compare(password, user.password))) {
-      return res.status(401).send({ msg: 'Unauthorized' });
+      return res.status(401).send({ msg: loginFailureMessage });
     }
 
     const token = uuid.v4();
