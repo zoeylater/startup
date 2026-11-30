@@ -102,7 +102,7 @@ export default function Guess({
   return (
     <main className="container py-4">
       <section className="guess-card shadow-sm border-0 rounded-4">
-        <div className="result-inner-panel p-3 p-md-4">
+        <div className="result-inner-panel p-2 p-sm-3 p-md-4">
           <h2 className="mb-3">Where Is This Song From?</h2>
           <p className="mb-3">{user ? `Playing as ${user}` : ''}</p>
           {activeChallenge.preview ? (
@@ -138,7 +138,7 @@ export default function Guess({
           ) : (
             <>
               <p className="mb-3">
-                Listen to the clip, then click anywhere on the map to place your pin.
+                Tap or click the map to guess.
               </p>
 
               <form onSubmit={handleSubmit} className="guess-form row g-3">

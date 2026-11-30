@@ -1451,7 +1451,40 @@ footer .footer-content {
     width: 100%;
   }
 
+  .guess-card {
+    padding: 0.9rem;
+  }
 
+  .daily-track-player {
+    width: 100%;
+    max-width: 420px;
+    height: 54px;
+  }
+
+  .guess-map {
+    height: clamp(260px, 48vh, 400px);
+  }
+
+  .guess-map .leaflet-control-zoom {
+    overflow: hidden;
+    border-radius: 0.75rem;
+  }
+
+  .guess-map.leaflet-container .leaflet-control-zoom a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+    font-size: 1.5rem;
+  }
+
+  .guess-map .leaflet-control-attribution {
+    font-size: 0.7rem;
+  }
+
+  .guess-form > .col-12:last-child .btn {
+    width: 100%;
+    min-height: 48px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1484,6 +1517,16 @@ footer .footer-content {
     font-size: 0.68rem;
     padding: 0.36rem 0.34rem;
     letter-spacing: 0.01em;
+  }
+
+  .guess-map {
+    height: clamp(230px, 38vh, 320px);
+  }
+
+  .guess-map.leaflet-container .leaflet-control-zoom a {
+    width: 46px;
+    height: 46px;
+    line-height: 46px;
   }
 
   .result-mile,
