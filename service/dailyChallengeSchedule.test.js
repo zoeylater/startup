@@ -4,6 +4,7 @@ const schedule = require('./daily-challenge-schedule.json');
 const {
   getScheduledChallenge,
   getScheduledDailyChallenge,
+  refreshChallengePreview,
   validateDailyChallengeSchedule,
 } = require('./dailyChallengeSchedule');
 
@@ -85,6 +86,55 @@ test('a failed Deezer refresh keeps the scheduled song and returns no stale prev
   );
 
   assert.equal(challenge.title, 'Dracula (with JENNIE)');
+  assert.equal(challenge.preview, null);
+  assert.match(challenge.previewError, /temporarily unavailable/i);
+});
+
+test('a saved generated challenge refreshes its preview without replacing song metadata', async () => {
+  const savedChallenge = {
+    date: '2026-12-01',
+    title: 'Saved song',
+    artist: 'Saved artist',
+    preview: {
+      provider: 'Deezer',
+      trackId: 123,
+      url: 'https://preview.example/expired.mp3',
+      trackUrl: 'https://www.deezer.com/track/123',
+    },
+    musicMetadata: {
+      source: 'MusicBrainz',
+      title: 'Saved song',
+      artist: 'Saved artist',
+      release: '',
+    },
+  };
+
+  const challenge = await refreshChallengePreview(savedChallenge, async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      id: 123,
+      preview: 'https://preview.example/current.mp3',
+      album: { title: 'Saved release', cover_medium: 'https://images.example/cover.jpg' },
+    }),
+  }));
+
+  assert.equal(challenge.title, 'Saved song');
+  assert.equal(challenge.artist, 'Saved artist');
+  assert.equal(challenge.preview.url, 'https://preview.example/current.mp3');
+  assert.equal(challenge.preview.trackId, 123);
+  assert.equal(challenge.musicMetadata.source, 'MusicBrainz');
+  assert.equal(challenge.musicMetadata.release, 'Saved release');
+});
+
+test('a failed saved-track preview refresh does not return the expired URL', async () => {
+  const challenge = await refreshChallengePreview({
+    title: 'Saved song',
+    preview: { trackId: 123, url: 'https://preview.example/expired.mp3' },
+  }, async () => {
+    throw new Error('Deezer unavailable');
+  });
+
   assert.equal(challenge.preview, null);
   assert.match(challenge.previewError, /temporarily unavailable/i);
 });

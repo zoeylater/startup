@@ -11,7 +11,7 @@ async function getScheduledDailyChallenge(schedule, date, fetchTrack = fetch) {
     return null;
   }
 
-  const challenge = {
+  return refreshChallengePreview({
     date: scheduled.date,
     artistId: scheduled.artistId,
     title: scheduled.title,
@@ -26,11 +26,27 @@ async function getScheduledDailyChallenge(schedule, date, fetchTrack = fetch) {
       artist: scheduled.artist,
       release: '',
     },
+    preview: {
+      provider: 'Deezer',
+      trackId: scheduled.deezerTrackId,
+      trackUrl: `https://www.deezer.com/track/${scheduled.deezerTrackId}`,
+    },
+    previewError: 'Audio is temporarily unavailable for today’s scheduled song.',
+  }, fetchTrack);
+}
+
+async function refreshChallengePreview(challenge, fetchTrack = fetch) {
+  const trackId = challenge.preview?.trackId;
+  const unavailableChallenge = {
+    ...challenge,
     preview: null,
     previewError: 'Audio is temporarily unavailable for today’s scheduled song.',
   };
-  const trackUrl = `https://api.deezer.com/track/${scheduled.deezerTrackId}`;
+  if (!trackId) {
+    return unavailableChallenge;
+  }
 
+  const trackUrl = `https://api.deezer.com/track/${trackId}`;
   try {
     const response = await fetchTrack(trackUrl, { signal: AbortSignal.timeout(10_000) });
     console.info(`[daily-challenge] Deezer preview refresh status=${response.status}.`);
@@ -38,35 +54,40 @@ async function getScheduledDailyChallenge(schedule, date, fetchTrack = fetch) {
       throw new Error(`Deezer track request failed (${response.status}).`);
     }
 
-    const track = await response.json();
-    if (track.error) {
-      throw new Error(`Deezer track request failed: ${track.error.message || 'unknown error'}.`);
+    const refreshedTrack = await response.json();
+    if (refreshedTrack.error) {
+      throw new Error(`Deezer track request failed: ${refreshedTrack.error.message || 'unknown error'}.`);
     }
-    if (String(track.id) !== String(scheduled.deezerTrackId)) {
-      throw new Error(`Deezer returned unexpected track ID ${track.id}.`);
+    if (String(refreshedTrack.id) !== String(trackId)) {
+      throw new Error(`Deezer returned unexpected track ID ${refreshedTrack.id}.`);
     }
-    if (typeof track.preview !== 'string' || !track.preview) {
-      throw new Error('Deezer did not return a current preview URL for the scheduled track.');
+    if (typeof refreshedTrack.preview !== 'string' || !refreshedTrack.preview) {
+      throw new Error('Deezer did not return a current preview URL for the track.');
     }
 
-    challenge.preview = {
-      provider: 'Deezer',
-      trackId: scheduled.deezerTrackId,
-      durationSeconds: 30,
-      url: track.preview,
-      trackUrl: `https://www.deezer.com/track/${scheduled.deezerTrackId}`,
-      albumCover: track.album?.cover_medium || track.album?.cover || '',
+    return {
+      ...challenge,
+      preview: {
+        provider: 'Deezer',
+        trackId,
+        durationSeconds: 30,
+        url: refreshedTrack.preview,
+        trackUrl: challenge.preview?.trackUrl || `https://www.deezer.com/track/${trackId}`,
+        albumCover: refreshedTrack.album?.cover_medium || refreshedTrack.album?.cover || '',
+      },
+      musicMetadata: {
+        ...challenge.musicMetadata,
+        release: refreshedTrack.album?.title || challenge.musicMetadata?.release || '',
+      },
+      previewError: '',
     };
-    challenge.musicMetadata.release = track.album?.title || '';
-    challenge.previewError = '';
   } catch (error) {
     console.warn(
-      `[daily-challenge] Audio unavailable for scheduled track ${scheduled.deezerTrackId}; keeping the challenge unchanged:`,
+      `[daily-challenge] Audio unavailable for track ${trackId}; keeping the challenge unchanged:`,
       error,
     );
+    return unavailableChallenge;
   }
-
-  return challenge;
 }
 
 function validateDailyChallengeSchedule(schedule) {
@@ -132,5 +153,6 @@ function validateDailyChallengeSchedule(schedule) {
 module.exports = {
   getScheduledChallenge,
   getScheduledDailyChallenge,
+  refreshChallengePreview,
   validateDailyChallengeSchedule,
 };

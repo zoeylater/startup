@@ -18,10 +18,14 @@ const {
 } = require('./dailyChallengeUniqueness');
 const {
   getScheduledDailyChallenge,
+  refreshChallengePreview,
   validateDailyChallengeSchedule,
 } = require('./dailyChallengeSchedule');
+const { ensureDailyChallengeWindow } = require('./dailyChallengeScheduler');
 const dailyChallengeSchedule = require('./daily-challenge-schedule.json');
 
+const dailyChallengeLookaheadDays = 3;
+const dailyChallengeRefreshIntervalMs = 6 * 60 * 60 * 1000;
 const app = express();
 const server = createServer(app);
 const webSocketServer = new WebSocketServer({ noServer: true });
@@ -31,6 +35,7 @@ const frontendIndexPath = path.join(publicAssetsPath, 'index.html');
 let usersCollection;
 let leaderboardsCollection;
 let dailyChallengesCollection;
+let dailyChallengeWindowPromise = null;
 const reverseGeocodeCache = new Map();
 let nominatimRequestQueue = Promise.resolve();
 let lastNominatimRequestAt = 0;
@@ -530,7 +535,49 @@ async function getDailyChallenge() {
   console.info(
     `[daily-challenge] Mountain Time date=${date}; prebuilt challenge exists=${Boolean(scheduled)}`,
   );
-  return getScheduledDailyChallenge(dailyChallengeSchedule, date);
+  if (scheduled) {
+    return getScheduledDailyChallenge(dailyChallengeSchedule, date);
+  }
+
+  const challenge = await getOrCreateDailyChallenge(date);
+  return refreshChallengePreview(challenge);
+}
+
+async function getOrCreateDailyChallenge(date) {
+  const existingChallenge = await dailyChallengesCollection.findOne({ date });
+  if (existingChallenge) {
+    return existingChallenge;
+  }
+
+  try {
+    return await createDailyChallenge(date);
+  } catch (error) {
+    if (error.code !== 11000) {
+      throw error;
+    }
+
+    const challenge = await dailyChallengesCollection.findOne({ date });
+    if (!challenge) {
+      throw error;
+    }
+    return challenge;
+  }
+}
+
+function prepareDailyChallengeWindow() {
+  if (dailyChallengeWindowPromise) {
+    return dailyChallengeWindowPromise;
+  }
+
+  dailyChallengeWindowPromise = ensureDailyChallengeWindow({
+    startDate: getMountainDateKey(),
+    daysAhead: dailyChallengeLookaheadDays,
+    isPrebuiltDate: (date) => dailyChallengeSchedule.some((challenge) => challenge.date === date),
+    getOrCreateChallenge: getOrCreateDailyChallenge,
+  }).finally(() => {
+    dailyChallengeWindowPromise = null;
+  });
+  return dailyChallengeWindowPromise;
 }
 
 async function createDailyChallenge(date) {
@@ -977,6 +1024,10 @@ async function startServer() {
     validateDailyChallengeSchedule(dailyChallengeSchedule);
     server.listen(port, () => {
       console.log(`Listening on port ${port}`);
+      void prepareDailyChallengeWindow();
+      setInterval(() => {
+        void prepareDailyChallengeWindow();
+      }, dailyChallengeRefreshIntervalMs);
     });
   } catch (error) {
     console.error('Could not initialize MongoDB application data:', error);
