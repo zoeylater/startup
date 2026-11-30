@@ -30,7 +30,7 @@ const app = express();
 const server = createServer(app);
 const webSocketServer = new WebSocketServer({ noServer: true });
 const authCookieName = 'token';
-const loginFailureMessage = 'Wrong email or password. New here? Register.';
+const loginFailureMessage = 'Incorrect email or password. New to TuneCatcher? Create an account.';
 const publicAssetsPath = path.join(__dirname, 'public');
 const frontendIndexPath = path.join(publicAssetsPath, 'index.html');
 let usersCollection;
