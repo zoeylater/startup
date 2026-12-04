@@ -788,6 +788,139 @@ select {
   text-align: center;
 }
 
+.result-map-panel {
+  margin: 1.25rem 0;
+  text-align: left;
+}
+
+.result-map-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 0.6rem;
+  color: #edf8ff;
+  font-size: 0.85rem;
+}
+
+.result-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.result-map-legend i {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+}
+
+.result-map-legend-guess {
+  background: #3787d6;
+}
+
+.result-map-legend-correct {
+  background: #d45454;
+}
+
+.result-map {
+  width: 100%;
+  height: clamp(240px, 38vh, 360px);
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 14px;
+  background: #d7e4ea;
+  box-shadow: 0 12px 24px rgba(2, 11, 18, 0.18);
+}
+
+.result-map .leaflet-control-attribution {
+  font-size: 0.65rem;
+}
+
+.result-map-marker {
+  border: 0;
+  background: transparent;
+}
+
+.result-map-marker span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  transform: scale(0.15);
+  animation: resultMarkerPop 450ms cubic-bezier(0.2, 0.8, 0.2, 1.2) forwards;
+}
+
+.result-map-marker-guess span {
+  background: #3787d6;
+  animation-delay: 100ms;
+}
+
+.result-map-marker-correct span {
+  background: #d45454;
+  animation-delay: 450ms;
+}
+
+.result-distance-line {
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+
+.result-breakdown {
+  animation: resultBreakdownReveal 500ms ease 1.4s both;
+}
+
+.result-breakdown-immediate {
+  animation: none;
+}
+
+.result-score-explanation {
+  max-width: 42rem;
+  margin: 0.75rem auto 0;
+  color: #dfeeff;
+  font-size: 0.9rem;
+}
+
+.result-score-explanation code {
+  color: #fff0bd;
+  overflow-wrap: anywhere;
+}
+
+@keyframes resultMarkerPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes resultBreakdownReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .result-score-box {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
 }
@@ -1704,9 +1837,16 @@ footer .footer-content {
   .how-it-works,
   .archive-calendar,
   .archive-title,
-  .archive-title::after {
+  .archive-title::after,
+  .result-map-marker span,
+  .result-breakdown {
     transition: none;
     animation: none;
+  }
+
+  .result-map-marker span {
+    opacity: 1;
+    transform: none;
   }
 
   .archive-title:hover {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getDisplayName } from '../utils/displayName';
 import { formatDistanceMiles } from '../utils/formatDistance';
+import ResultMap from './ResultMap';
 
 export default function Result({
   result,
@@ -13,6 +14,10 @@ export default function Result({
   const [showLeaderboard, setShowLeaderboard] = useState(true);
   const albumCover = dailyTrack?.preview?.albumCover || result?.albumCover;
   const musicMetadata = dailyTrack?.musicMetadata || result?.musicMetadata;
+  const hasCoordinates = Number.isFinite(result?.latitude)
+    && Number.isFinite(result?.longitude)
+    && Number.isFinite(result?.actualLatitude)
+    && Number.isFinite(result?.actualLongitude);
 
   return (
     <main className="result-page container py-4">
@@ -29,28 +34,41 @@ export default function Result({
                   : 'Here are your results:'}
               </p>
 
-              <div className="result-stats row g-3">
-                <div className="result-metric col-12 col-md-4">
-                  <span className="result-metric-label">Your guess</span>
-                  <span className="result-metric-value guess-value">
-                    {result.guessLocation || `${result.latitude.toFixed(2)}°, ${result.longitude.toFixed(2)}°`}
-                  </span>
+              {hasCoordinates && (
+                <ResultMap
+                  guess={{ latitude: result.latitude, longitude: result.longitude }}
+                  actual={{ latitude: result.actualLatitude, longitude: result.actualLongitude }}
+                />
+              )}
+
+              <div className={`result-breakdown${hasCoordinates ? '' : ' result-breakdown-immediate'}`}>
+                <div className="result-stats row g-3">
+                  <div className="result-metric col-12 col-md-4">
+                    <span className="result-metric-label">Your guess</span>
+                    <span className="result-metric-value guess-value">
+                      {result.guessLocation || `${result.latitude.toFixed(2)}°, ${result.longitude.toFixed(2)}°`}
+                    </span>
+                  </div>
+                  <div className="result-metric col-12 col-md-4">
+                    <span className="result-metric-label">Actual location</span>
+                    <span className="result-metric-value actual-value">
+                      {result.actualCountry}, {result.actualCity}
+                    </span>
+                  </div>
+                  <div className="result-metric result-score-box col-12 col-md-4">
+                    <span className="result-metric-label">Score</span>
+                    <span className="result-metric-value score-value">{result.score} points</span>
+                  </div>
                 </div>
-                <div className="result-metric col-12 col-md-4">
-                  <span className="result-metric-label">Actual location</span>
-                  <span className="result-metric-value actual-value">
-                    {result.actualCountry}, {result.actualCity}
-                  </span>
-                </div>
-                <div className="result-metric result-score-box col-12 col-md-4">
-                  <span className="result-metric-label">Score</span>
-                  <span className="result-metric-value score-value">{result.score} points</span>
-                </div>
+                <p className="result-note">
+                  You were approximately {formatDistanceMiles(result.distanceKm)}
+                  {' '}from the correct location.
+                </p>
+                <p className="result-score-explanation">
+                  Closer guesses earn more points. Distance is measured in kilometers; your score is{' '}
+                  <code>max(0, round(1000 * (1 - distanceKm / 20000)))</code>.
+                </p>
               </div>
-              <p className="result-note">
-                You were approximately {formatDistanceMiles(result.distanceKm)}
-                {' '}from the correct location.
-              </p>
               {albumCover && (
                 <img
                   className="daily-track-cover"
