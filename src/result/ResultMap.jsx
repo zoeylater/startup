@@ -23,12 +23,8 @@ export default function ResultMap({ guess, actual }) {
     const map = L.map(containerRef.current, {
       center: [0, 0],
       zoom: 2,
-      zoomControl: false,
       scrollWheelZoom: false,
       doubleClickZoom: false,
-      dragging: false,
-      keyboard: false,
-      touchZoom: false,
       boxZoom: false,
     });
 
@@ -48,11 +44,13 @@ export default function ResultMap({ guess, actual }) {
       className: 'result-distance-line',
     }).addTo(map);
 
-    map.fitBounds(distanceLine.getBounds(), {
+    const bounds = distanceLine.getBounds();
+    const fitMap = () => map.fitBounds(bounds, {
       padding: [40, 40],
       maxZoom: 5,
       animate: false,
     });
+    fitMap();
 
     const path = distanceLine.getElement();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -64,14 +62,22 @@ export default function ResultMap({ guess, actual }) {
 
     let frameId = window.requestAnimationFrame(() => {
       map.invalidateSize({ pan: false });
+      fitMap();
       if (path && !reducedMotion) {
+        const length = path.getTotalLength();
+        path.style.strokeDasharray = `${length}`;
+        path.style.strokeDashoffset = `${length}`;
+        path.getBoundingClientRect();
         frameId = window.requestAnimationFrame(() => {
           path.style.transition = 'stroke-dashoffset 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 650ms';
           path.style.strokeDashoffset = '0';
         });
       }
     });
-    const resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false });
+      fitMap();
+    });
     resizeObserver.observe(containerRef.current);
 
     return () => {
@@ -90,8 +96,8 @@ export default function ResultMap({ guess, actual }) {
       <div
         ref={containerRef}
         className="result-map"
-        role="img"
-        aria-label="Map showing your guess and the correct location connected by a distance line."
+        role="region"
+        aria-label="Interactive map showing your guess and the correct location connected by a distance line. Use touch gestures or zoom controls to explore."
       />
     </section>
   );

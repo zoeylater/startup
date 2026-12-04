@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getDisplayName } from '../utils/displayName';
 import { formatDistanceMiles } from '../utils/formatDistance';
+import Leaderboard from './Leaderboard';
 import ResultMap from './ResultMap';
 
 export default function Result({
   result,
   scores,
   dailyTrack,
+  user,
+  isLeaderboardLive,
   isArchiveResult = false,
   challengeDate,
 }) {
-  const [showLeaderboard, setShowLeaderboard] = useState(true);
   const albumCover = dailyTrack?.preview?.albumCover || result?.albumCover;
   const musicMetadata = dailyTrack?.musicMetadata || result?.musicMetadata;
   const hasCoordinates = Number.isFinite(result?.latitude)
@@ -64,10 +64,6 @@ export default function Result({
                   You were approximately {formatDistanceMiles(result.distanceKm)}
                   {' '}from the correct location.
                 </p>
-                <p className="result-score-explanation">
-                  Closer guesses earn more points. Distance is measured in kilometers; your score is{' '}
-                  <code>max(0, round(1000 * (1 - distanceKm / 20000)))</code>.
-                </p>
               </div>
               {albumCover && (
                 <img
@@ -105,26 +101,7 @@ export default function Result({
       </section>
 
       {!isArchiveResult && (
-        <aside className="result-board-card shadow-sm border-0 rounded-4 mt-4">
-          <h3>Top scores</h3>
-          <button
-            type="button"
-            className="leaderboard-toggle"
-            aria-expanded={showLeaderboard}
-            onClick={() => setShowLeaderboard((showing) => !showing)}
-          >
-            {showLeaderboard ? 'Hide leaderboard' : 'Show leaderboard'}
-          </button>
-          {showLeaderboard && (
-            <ol className="score-list">
-              {scores.length > 0 ? scores.map((entry, index) => (
-                <li key={`${entry.name}-${index}`}>
-                  <span>{getDisplayName(entry.name)}</span><strong>{entry.score}</strong>
-                </li>
-              )) : <li>No scores yet</li>}
-            </ol>
-          )}
-        </aside>
+        <Leaderboard scores={scores} user={user} isLive={isLeaderboardLive} />
       )}
     </main>
   );

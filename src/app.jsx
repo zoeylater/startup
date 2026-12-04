@@ -131,6 +131,7 @@ export default function App() {
   const [archiveGuessesByUser, setArchiveGuessesByUser] = useState({});
   const [guessesByUser, setGuessesByUser] = useState({});
   const [scores, setScores] = useState([]);
+  const [isLeaderboardLive, setIsLeaderboardLive] = useState(false);
   const [activity, setActivity] = useState([
     'Daily challenge is ready to play.',
   ]);
@@ -218,7 +219,13 @@ export default function App() {
     setScores(data);
   }, []);
 
-  useLeaderboardSocket(user, refreshScores, setScores, setServiceError);
+  useLeaderboardSocket(
+    user,
+    refreshScores,
+    setScores,
+    setServiceError,
+    setIsLeaderboardLive,
+  );
 
   useEffect(() => {
     let active = true;
@@ -393,6 +400,7 @@ export default function App() {
     setDailyDate(getMountainDateKey());
     setUser(data.email);
     setHasLoggedInBefore(data.hasLoggedInBefore === true);
+    setIsLeaderboardLive(false);
     setServiceError('');
     setActivity((current) => [`${getDisplayName(data.email)} joined the challenge.`, ...current].slice(0, 8));
     try {
@@ -419,6 +427,7 @@ export default function App() {
     setDailyDate(getMountainDateKey());
     setUser('');
     setHasLoggedInBefore(false);
+    setIsLeaderboardLive(false);
     setServiceError('');
   }
 
@@ -655,7 +664,15 @@ export default function App() {
           <Route
             path="/result"
             element={user
-              ? <Result result={guess} scores={scores} dailyTrack={dailyTrack} />
+              ? (
+                <Result
+                  result={guess}
+                  scores={scores}
+                  dailyTrack={dailyTrack}
+                  user={user}
+                  isLeaderboardLive={isLeaderboardLive}
+                />
+              )
               : <Navigate to="/login" replace />}
           />
           <Route

@@ -1,11 +1,19 @@
 import { useEffect } from 'react';
 
-export default function useLeaderboardSocket(user, refreshScores, setScores, setServiceError) {
+export default function useLeaderboardSocket(
+  user,
+  refreshScores,
+  setScores,
+  setServiceError,
+  setIsLeaderboardLive,
+) {
   useEffect(() => {
     if (!user) {
+      setIsLeaderboardLive(false);
       return undefined;
     }
 
+    setIsLeaderboardLive(false);
     let shouldReconnect = true;
     let reconnectTimeout;
     let reconnectDelay = 1000;
@@ -51,8 +59,10 @@ export default function useLeaderboardSocket(user, refreshScores, setScores, set
         }
         setScores(message.scores);
         setServiceError('');
+        setIsLeaderboardLive(true);
       });
       currentSocket.addEventListener('close', () => {
+        setIsLeaderboardLive(false);
         if (!shouldReconnect) {
           return;
         }
@@ -70,5 +80,5 @@ export default function useLeaderboardSocket(user, refreshScores, setScores, set
       window.clearTimeout(reconnectTimeout);
       socket?.close();
     };
-  }, [user, refreshScores, setScores, setServiceError]);
+  }, [user, refreshScores, setScores, setServiceError, setIsLeaderboardLive]);
 }
