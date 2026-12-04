@@ -9,6 +9,7 @@ export default function Result({
   dailyTrack,
   user,
   isLeaderboardLive,
+  scoresStatus,
   isArchiveResult = false,
   challengeDate,
 }) {
@@ -101,7 +102,12 @@ export default function Result({
       </section>
 
       {!isArchiveResult && (
-        <Leaderboard scores={scores} user={user} isLive={isLeaderboardLive} />
+        <Leaderboard
+          scores={scores}
+          user={user}
+          isLive={isLeaderboardLive}
+          status={scoresStatus}
+        />
       )}
     </main>
   );

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getApiErrorMessage } from '../utils/apiResponse';
 
 export default function Login({ user, onLogin, onLogout }) {
   const [email, setEmail] = useState('');
@@ -24,7 +25,7 @@ export default function Login({ user, onLogin, onLogout }) {
       setPassword('');
       navigate('/');
     } catch (authError) {
-      setError(authError instanceof Error ? authError.message : 'Authentication failed');
+      setError(getApiErrorMessage(authError, 'Authentication failed.'));
     } finally {
       setSubmitting(false);
     }

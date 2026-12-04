@@ -15,6 +15,7 @@ import {
   getDailyChallengeId,
   guessMatchesDailyChallenge,
 } from './music/dailyTrack';
+import { getApiErrorMessage, readApiResponse } from './utils/apiResponse';
 import { getDisplayName } from './utils/displayName';
 
 const STORAGE_KEY = 'tunecatcher-state-v1';
@@ -131,12 +132,14 @@ export default function App() {
   const [archiveGuessesByUser, setArchiveGuessesByUser] = useState({});
   const [guessesByUser, setGuessesByUser] = useState({});
   const [scores, setScores] = useState([]);
+  const [scoresStatus, setScoresStatus] = useState('loading');
   const [isLeaderboardLive, setIsLeaderboardLive] = useState(false);
   const [activity, setActivity] = useState([
     'Daily challenge is ready to play.',
   ]);
   const [dailyDate, setDailyDate] = useState(getMountainDateKey);
   const [storageReady, setStorageReady] = useState(false);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const [storageError, setStorageError] = useState('');
   const [serviceError, setServiceError] = useState('');
 
@@ -158,9 +161,10 @@ export default function App() {
           setDailyTrack({
             musicMetadata: null,
             preview: null,
-            previewError: error instanceof Error
-              ? `Could not load daily track metadata: ${error.message}`
-              : 'Could not load daily track metadata.',
+            previewError: `Could not load the daily challenge: ${getApiErrorMessage(
+              error,
+              'Please try again.',
+            )}`,
           });
         }
       });
@@ -208,15 +212,18 @@ export default function App() {
   }, [archiveChallenge]);
 
   const refreshScores = useCallback(async () => {
-    const response = await fetch('/api/scores');
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.msg || 'Could not load scores.');
+    try {
+      const response = await fetch('/api/scores');
+      const data = await readApiResponse(response, 'Could not load scores.');
+      if (!Array.isArray(data)) {
+        throw new Error('The service returned invalid scores.');
+      }
+      setScores(data);
+      setScoresStatus('ready');
+    } catch (error) {
+      setScoresStatus('error');
+      throw error;
     }
-    if (!Array.isArray(data)) {
-      throw new Error('The service returned invalid scores.');
-    }
-    setScores(data);
   }, []);
 
   useLeaderboardSocket(
@@ -225,24 +232,28 @@ export default function App() {
     setScores,
     setServiceError,
     setIsLeaderboardLive,
+    setScoresStatus,
   );
 
   useEffect(() => {
     let active = true;
+    setScoresStatus('loading');
     (async () => {
       try {
         const response = await fetch('/api/scores');
-        const data = await response.json();
-        if (!response.ok || !Array.isArray(data)) {
-          throw new Error(data.msg || 'Could not load scores.');
+        const data = await readApiResponse(response, 'Could not load scores.');
+        if (!Array.isArray(data)) {
+          throw new Error('The service returned invalid scores.');
         }
         if (active) {
           setScores(data);
+          setScoresStatus('ready');
           setServiceError('');
         }
       } catch (error) {
         if (active) {
-          setServiceError(error instanceof Error ? error.message : 'Could not load scores.');
+          setScoresStatus('error');
+          setServiceError(getApiErrorMessage(error, 'Could not load scores.'));
         }
       }
     })();
@@ -260,17 +271,18 @@ export default function App() {
         if (response.status === 401) {
           return;
         }
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.msg || 'Could not restore your session.');
-        }
+        const data = await readApiResponse(response, 'Could not restore your session.');
         if (active) {
           setUser(data.email);
           setHasLoggedInBefore(data.hasLoggedInBefore === true);
         }
       } catch (error) {
         if (active) {
-          setServiceError(error instanceof Error ? error.message : 'Could not connect to the service.');
+          setServiceError(getApiErrorMessage(error, 'Could not restore your session.'));
+        }
+      } finally {
+        if (active) {
+          setSessionLoading(false);
         }
       }
     })();
@@ -379,10 +391,7 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.msg || 'Authentication failed.');
-    }
+    const data = await readApiResponse(response, 'Authentication failed.');
     if (endpoint === '/api/auth/create') {
       setGuessesByUser((current) => {
         const next = { ...current };
@@ -413,12 +422,9 @@ export default function App() {
   async function handleLogout() {
     try {
       const response = await fetch('/api/auth/logout', { method: 'DELETE' });
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.msg || 'Could not sign out.');
-      }
+      await readApiResponse(response, 'Could not sign out.');
     } catch (error) {
-      setServiceError(error instanceof Error ? error.message : 'Could not sign out.');
+      setServiceError(getApiErrorMessage(error, 'Could not sign out.'));
       return;
     }
     setActivity((current) => [`${getDisplayName(user)} signed out.`, ...current].slice(0, 8));
@@ -508,17 +514,15 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ score: result.score }),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.msg || 'Could not submit your score.');
-      }
+      const data = await readApiResponse(response, 'Could not submit your score.');
       if (!Array.isArray(data)) {
         throw new Error('The service returned invalid scores.');
       }
       setScores(data);
+      setScoresStatus('ready');
       setServiceError('');
     } catch (error) {
-      setServiceError(error instanceof Error ? error.message : 'Could not submit your score.');
+      setServiceError(getApiErrorMessage(error, 'Could not submit your score.'));
       return false;
     }
 
@@ -583,9 +587,15 @@ export default function App() {
           </p>
         )}
         {serviceError && (
-          <p className="storage-alert" role="alert">
-            {serviceError}
-          </p>
+          <div className="storage-alert service-alert" role="alert">
+            <span>{serviceError}</span>
+            <button
+              type="button"
+              onClick={() => setServiceError('')}
+            >
+              Dismiss
+            </button>
+          </div>
         )}
         <header className="site-header">
           <div className="brand-wrap">
@@ -611,7 +621,12 @@ export default function App() {
           </nav>
         </header>
 
-        <Routes>
+        {sessionLoading ? (
+          <main className="container py-4">
+            <p className="connection-status" role="status">Connecting to TuneCatcher…</p>
+          </main>
+        ) : (
+          <Routes>
           <Route
             path="/"
             element={(
@@ -671,6 +686,7 @@ export default function App() {
                   dailyTrack={dailyTrack}
                   user={user}
                   isLeaderboardLive={isLeaderboardLive}
+                  scoresStatus={scoresStatus}
                 />
               )
               : <Navigate to="/login" replace />}
@@ -707,7 +723,8 @@ export default function App() {
             path="*"
             element={user ? <NotFound /> : <Navigate to="/login" replace />}
           />
-        </Routes>
+          </Routes>
+        )}
 
         <footer>
           <div className="footer-content">

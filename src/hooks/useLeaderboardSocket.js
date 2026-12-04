@@ -6,6 +6,7 @@ export default function useLeaderboardSocket(
   setScores,
   setServiceError,
   setIsLeaderboardLive,
+  setScoresStatus,
 ) {
   useEffect(() => {
     if (!user) {
@@ -58,6 +59,7 @@ export default function useLeaderboardSocket(
           return;
         }
         setScores(message.scores);
+        setScoresStatus('ready');
         setServiceError('');
         setIsLeaderboardLive(true);
       });
@@ -80,5 +82,12 @@ export default function useLeaderboardSocket(
       window.clearTimeout(reconnectTimeout);
       socket?.close();
     };
-  }, [user, refreshScores, setScores, setServiceError, setIsLeaderboardLive]);
+  }, [
+    user,
+    refreshScores,
+    setScores,
+    setServiceError,
+    setIsLeaderboardLive,
+    setScoresStatus,
+  ]);
 }

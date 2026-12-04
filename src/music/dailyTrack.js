@@ -1,3 +1,5 @@
+import { getApiErrorMessage, readApiResponse } from '../utils/apiResponse';
+
 const DEEZER_SEARCH_URL = '/api/music/deezer/search';
 
 function normalize(value) {
@@ -44,10 +46,6 @@ export function guessMatchesDailyChallenge(guess, challenge) {
   );
 }
 
-function getErrorMessage(error) {
-  return error instanceof Error ? error.message : 'Unknown request error';
-}
-
 export async function fetchArchiveTrack(archive, signal) {
   const musicMetadata = {
     source: 'Archive',
@@ -65,11 +63,7 @@ export async function fetchArchiveTrack(archive, signal) {
       signal,
       headers: { Accept: 'application/json' },
     });
-    if (!response.ok) {
-      throw new Error(`Deezer request failed (${response.status}).`);
-    }
-
-    const data = await response.json();
+    const data = await readApiResponse(response, 'Could not load archive preview.');
     const normalizedTitle = normalize(archive.title);
     const normalizedArtist = normalize(archive.artist);
     const track = data.data?.find((candidate) => (
@@ -108,7 +102,10 @@ export async function fetchArchiveTrack(archive, signal) {
     return {
       musicMetadata,
       preview: null,
-      previewError: `Could not load the archive preview: ${getErrorMessage(error)}`,
+      previewError: `Could not load the archive preview: ${getApiErrorMessage(
+        error,
+        'Please try again.',
+      )}`,
     };
   }
 }
@@ -118,21 +115,7 @@ export async function fetchDailyTrack(signal) {
     signal,
     headers: { Accept: 'application/json' },
   });
-  const responseBody = await response.text();
-  let data;
-  try {
-    data = JSON.parse(responseBody);
-  } catch {
-    if (responseBody.trimStart().startsWith('<')) {
-      throw new Error(
-        'The daily challenge service returned an HTML page. Restart the backend so it loads the latest API routes.',
-      );
-    }
-    throw new Error('The daily challenge service returned invalid JSON.');
-  }
-  if (!response.ok) {
-    throw new Error(data.msg || `Could not load daily challenge (${response.status}).`);
-  }
+  const data = await readApiResponse(response, 'Could not load the daily challenge.');
   if (
     !data.musicMetadata
     || !Number.isFinite(data.latitude)

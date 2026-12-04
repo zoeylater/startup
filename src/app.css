@@ -1401,6 +1401,37 @@ select {
   text-align: center;
 }
 
+.service-alert {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.service-alert button {
+  flex: 0 0 auto;
+  border: 1px solid rgba(76, 40, 0, 0.3);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  color: #4c2800;
+  background: rgba(255, 255, 255, 0.45);
+  font: inherit;
+}
+
+.service-alert button:hover,
+.service-alert button:focus-visible {
+  background: #fff8e9;
+}
+
+.connection-status {
+  margin: 0;
+  padding: 1rem;
+  color: #edf8ff;
+  text-align: center;
+}
+
 @media (min-width: 992px) {
   .guess-card p {
     text-align: center;

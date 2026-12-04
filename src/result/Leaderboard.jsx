@@ -6,7 +6,12 @@ function isCurrentPlayer(entry, currentPlayerName) {
     && getDisplayName(entry.name).toLocaleLowerCase() === currentPlayerName;
 }
 
-export default function Leaderboard({ scores, user, isLive }) {
+export default function Leaderboard({
+  scores,
+  user,
+  isLive,
+  status = 'ready',
+}) {
   const [showLeaderboard, setShowLeaderboard] = useState(true);
   const rankedScores = [...scores]
     .sort((first, second) => second.score - first.score)
@@ -35,7 +40,13 @@ export default function Leaderboard({ scores, user, isLive }) {
         {showLeaderboard ? 'Hide leaderboard' : 'Show leaderboard'}
       </button>
       {showLeaderboard && (
-        rankedScores.length > 0 ? (
+        status === 'loading' && rankedScores.length === 0 ? (
+          <p className="leaderboard-empty" role="status">Loading scores…</p>
+        ) : status === 'error' && rankedScores.length === 0 ? (
+          <p className="leaderboard-empty" role="alert">
+            Scores are unavailable. Check the backend connection and reload to try again.
+          </p>
+        ) : rankedScores.length > 0 ? (
           <>
             <ol className="leaderboard-top-scores" aria-label="Top three scores">
               {topThree.map((entry, index) => {
