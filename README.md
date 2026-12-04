@@ -70,7 +70,7 @@ I am going to use the required technologies in the following ways:
     - Submitting a guess
     - Calculating the score based on distance from the actual location of the song
 
-- **DB/Login** - User accounts, bcrypt password hashes, hashed login-session tokens, daily leaderboards, and generated daily challenges are stored in MongoDB. Registration validates email addresses and accepts any non-empty password up to bcrypt's 72-byte limit. On first startup, the service imports existing account, score, and generated-challenge JSON data into MongoDB. The prebuilt schedule remains static data in `service/daily-challenge-schedule.json` for November 5 through November 30, 2026; the service prepares today's and the next three days' challenges and retries its rolling window every six hours.
+- **DB/Login** - User accounts, bcrypt password hashes, hashed login-session tokens, daily leaderboards, and generated daily challenges are stored in MongoDB. Registration validates email addresses and accepts any non-empty password up to bcrypt's 72-byte limit. On first startup, the service imports existing account, score, and generated-challenge JSON data into MongoDB. The initial archive entries for November 1 through November 4, 2026, are kept in `service/archive-data.json`; the prebuilt schedule for November 5 through November 30 is in `service/daily-challenge-schedule.json`. The service prepares today's and the next three days' challenges and retries its rolling window every six hours.
 
 - **WebSocket** - The React app connects to the existing Express service at `/ws`. After a score is saved, the service broadcasts a `leaderboard:update` event with the public leaderboard scores to authenticated clients.
 

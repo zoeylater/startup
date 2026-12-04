@@ -22,6 +22,7 @@ const {
   validateDailyChallengeSchedule,
 } = require('./dailyChallengeSchedule');
 const { ensureDailyChallengeWindow } = require('./dailyChallengeScheduler');
+const archives = require('./archive-data.json');
 const dailyChallengeSchedule = require('./daily-challenge-schedule.json');
 
 const dailyChallengeLookaheadDays = 3;
@@ -42,48 +43,6 @@ let nominatimRequestQueue = Promise.resolve();
 let lastNominatimRequestAt = 0;
 let musicBrainzRequestQueue = Promise.resolve();
 let lastMusicBrainzRequestAt = 0;
-const archives = [
-  {
-    date: '2026-11-01',
-    title: 'Blinding Lights',
-    artist: 'The Weeknd',
-    city: 'Scarborough',
-    country: 'Canada',
-    latitude: 43.7764,
-    longitude: -79.2318,
-    albumCover: 'https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg',
-  },
-  {
-    date: '2026-11-02',
-    title: "Hips Don't Lie",
-    artist: 'Shakira',
-    city: 'Barranquilla',
-    country: 'Colombia',
-    latitude: 10.9639,
-    longitude: -74.7964,
-    albumCover: 'https://cdn-images.dzcdn.net/images/cover/b570890728621ec68d5c5558164c3945/250x250-000000-80-0-0.jpg',
-  },
-  {
-    date: '2026-11-03',
-    title: 'Shape of You',
-    artist: 'Ed Sheeran',
-    city: 'Halifax',
-    country: 'United Kingdom',
-    latitude: 53.721,
-    longitude: -1.858,
-    albumCover: 'https://cdn-images.dzcdn.net/images/cover/107c2b43f10c249077c1f7618563bb63/250x250-000000-80-0-0.jpg',
-  },
-  {
-    date: '2026-11-04',
-    title: 'Suzanna',
-    artist: 'Sauti Sol',
-    city: 'Nairobi',
-    country: 'Kenya',
-    latitude: -1.286389,
-    longitude: 36.817223,
-    albumCover: 'https://cdn-images.dzcdn.net/images/cover/c4f0888eeaf101a016ab3d43a612a404/250x250-000000-80-0-0.jpg',
-  },
-];
 
 app.use(express.json());
 app.use(cookieParser());
