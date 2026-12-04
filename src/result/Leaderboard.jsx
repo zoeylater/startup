@@ -8,7 +8,9 @@ function isCurrentPlayer(entry, currentPlayerName) {
 
 export default function Leaderboard({ scores, user, isLive }) {
   const [showLeaderboard, setShowLeaderboard] = useState(true);
-  const rankedScores = [...scores].sort((first, second) => second.score - first.score);
+  const rankedScores = [...scores]
+    .sort((first, second) => second.score - first.score)
+    .slice(0, 10);
   const topThree = rankedScores.slice(0, 3);
   const remainingScores = rankedScores.slice(3);
   const currentPlayerName = user ? getDisplayName(user).toLocaleLowerCase() : '';
@@ -72,7 +74,7 @@ export default function Leaderboard({ scores, user, isLive }) {
                         {index + 4}. {getDisplayName(entry.name)}
                         {isCurrent && <span className="leaderboard-you">You</span>}
                       </span>
-                      <strong>{entry.score}</strong>
+                      <strong>{entry.score} pts</strong>
                     </li>
                   );
                 })}

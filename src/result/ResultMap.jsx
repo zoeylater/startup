@@ -54,23 +54,50 @@ export default function ResultMap({ guess, actual }) {
 
     const path = distanceLine.getElement();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (path && !reducedMotion) {
+    let revealActive = Boolean(path && !reducedMotion);
+    let revealTimeout;
+    let frameId;
+
+    const clearRevealStyles = () => {
+      if (!path) {
+        return;
+      }
+      path.style.transition = '';
+      path.style.strokeDasharray = '';
+      path.style.strokeDashoffset = '';
+    };
+    const finishReveal = () => {
+      if (!revealActive) {
+        return;
+      }
+      revealActive = false;
+      window.clearTimeout(revealTimeout);
+      window.cancelAnimationFrame(frameId);
+      clearRevealStyles();
+    };
+
+    if (revealActive) {
       const length = path.getTotalLength();
       path.style.strokeDasharray = `${length}`;
       path.style.strokeDashoffset = `${length}`;
     }
+    map.on('zoomstart', finishReveal);
 
-    let frameId = window.requestAnimationFrame(() => {
+    frameId = window.requestAnimationFrame(() => {
       map.invalidateSize({ pan: false });
       fitMap();
-      if (path && !reducedMotion) {
+      if (revealActive) {
         const length = path.getTotalLength();
         path.style.strokeDasharray = `${length}`;
         path.style.strokeDashoffset = `${length}`;
         path.getBoundingClientRect();
         frameId = window.requestAnimationFrame(() => {
+          if (!revealActive) {
+            return;
+          }
           path.style.transition = 'stroke-dashoffset 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 650ms';
           path.style.strokeDashoffset = '0';
+          revealTimeout = window.setTimeout(finishReveal, 1450);
         });
       }
     });
@@ -81,7 +108,10 @@ export default function ResultMap({ guess, actual }) {
     resizeObserver.observe(containerRef.current);
 
     return () => {
+      map.off('zoomstart', finishReveal);
       window.cancelAnimationFrame(frameId);
+      window.clearTimeout(revealTimeout);
+      clearRevealStyles();
       resizeObserver.disconnect();
       map.remove();
     };

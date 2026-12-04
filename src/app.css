@@ -1026,6 +1026,18 @@ select {
   background: linear-gradient(180deg, rgba(216, 145, 105, 0.22), rgba(216, 145, 105, 0.06));
 }
 
+.result-board-card .leaderboard-top-row {
+  position: relative;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.result-board-card .leaderboard-top-row:hover,
+.result-board-card .leaderboard-top-row:focus-within {
+  z-index: 1;
+  transform: translateY(-2px) scale(1.015);
+  box-shadow: 0 8px 18px rgba(2, 11, 18, 0.28);
+}
+
 .leaderboard-rank {
   display: inline-flex;
   min-width: 2.25rem;
@@ -1984,9 +1996,16 @@ footer .footer-content {
   .archive-title::after,
   .result-map-marker span,
   .result-breakdown,
-  .leaderboard-live > span {
+  .leaderboard-live > span,
+  .result-board-card .leaderboard-top-row {
     transition: none;
     animation: none;
+  }
+
+  .result-board-card .leaderboard-top-row:hover,
+  .result-board-card .leaderboard-top-row:focus-within {
+    transform: none;
+    box-shadow: none;
   }
 
   .result-map-marker span {
