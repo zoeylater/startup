@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './app.css';
@@ -8,6 +8,7 @@ import Home from './home/home';
 import Login from './login/login';
 import Result from './result/result';
 import Archive from './archive/archive';
+import useLeaderboardSocket from './hooks/useLeaderboardSocket';
 import {
   fetchArchiveTrack,
   fetchDailyTrack,
@@ -205,7 +206,7 @@ export default function App() {
     return () => controller.abort();
   }, [archiveChallenge]);
 
-  async function refreshScores() {
+  const refreshScores = useCallback(async () => {
     const response = await fetch('/api/scores');
     const data = await response.json();
     if (!response.ok) {
@@ -215,7 +216,9 @@ export default function App() {
       throw new Error('The service returned invalid scores.');
     }
     setScores(data);
-  }
+  }, []);
+
+  useLeaderboardSocket(user, refreshScores, setScores, setServiceError);
 
   useEffect(() => {
     let active = true;
@@ -241,77 +244,6 @@ export default function App() {
       active = false;
     };
   }, [dailyDate]);
-
-  useEffect(() => {
-    if (!user) {
-      return undefined;
-    }
-
-    let shouldReconnect = true;
-    let reconnectTimeout;
-    let reconnectDelay = 1000;
-    let socket;
-
-    const connect = () => {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
-      const currentSocket = socket;
-
-      currentSocket.addEventListener('open', () => {
-        reconnectDelay = 1000;
-        refreshScores()
-          .then(() => setServiceError(''))
-          .catch((error) => {
-            setServiceError(
-              error instanceof Error ? error.message : 'Could not refresh the leaderboard.',
-            );
-          });
-      });
-      currentSocket.addEventListener('message', (messageEvent) => {
-        let message;
-        try {
-          message = JSON.parse(messageEvent.data);
-        } catch (error) {
-          console.error('Received an invalid leaderboard WebSocket message:', error);
-          return;
-        }
-
-        if (message?.event !== 'leaderboard:update') {
-          return;
-        }
-        if (
-          !Array.isArray(message.scores)
-          || !message.scores.every((entry) => (
-            entry
-            && typeof entry.name === 'string'
-            && Number.isFinite(entry.score)
-          ))
-        ) {
-          console.error('Received invalid leaderboard scores over WebSocket.');
-          return;
-        }
-        setScores(message.scores);
-        setServiceError('');
-      });
-      currentSocket.addEventListener('close', () => {
-        if (!shouldReconnect) {
-          return;
-        }
-        reconnectTimeout = window.setTimeout(connect, reconnectDelay);
-        reconnectDelay = Math.min(reconnectDelay * 2, 30000);
-      });
-      currentSocket.addEventListener('error', () => {
-        currentSocket.close();
-      });
-    };
-
-    connect();
-    return () => {
-      shouldReconnect = false;
-      window.clearTimeout(reconnectTimeout);
-      socket?.close();
-    };
-  }, [user]);
 
   useEffect(() => {
     let active = true;
