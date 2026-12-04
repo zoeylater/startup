@@ -165,11 +165,12 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
 
-- [ ] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
+- [X] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
 - [x] **Backend listens for WebSocket connection** - The existing Express service upgrades authenticated `/ws` connections on its HTTP port.
-- [x] **Frontend makes WebSocket connection** - Signed-in React clients connect and retry with exponential backoff.
-- [x] **Data sent over WebSocket connection** - The service broadcasts `leaderboard:update` only after a score is saved.
-- [x] **WebSocket data displayed** - React updates the leaderboard from each event without a page refresh.
-- [ ] **Application is fully functional** - I did not complete this part of the deliverable.
+- [X] **Frontend makes WebSocket connection** - Signed-in React clients connect and retry with exponential backoff.
+- [X] **Vite WebSocket proxy** - During development, Vite proxies `/ws` to `http://localhost:4000` with WebSocket support enabled; `/api` requests use the same backend.
+- [X] **Data sent over WebSocket connection** - The service broadcasts `leaderboard:update` only after a score is saved.
+- [X] **WebSocket data displayed** - React updates the leaderboard from each event without a page refresh.
+- [X] **Application is fully functional** - I completed this part of the deliverable.
 
-To demonstrate live updates, start the service with `node service/index.js 4000` and the frontend with `npm run dev`. Open the app in two browser profiles (for example, a regular window and a private window), sign in to a different account in each, and keep both open. Submit a guess in one window; after its score is saved, the other window's leaderboard updates without refreshing. The map selection itself is never sent over the WebSocket.
+For local development, start the service with `node service/index.js 4000` and the frontend with `npm run dev`; Vite proxies API and WebSocket requests to the service on port 4000. To demonstrate live updates, open the app in two browser profiles (for example, a regular window and a private window), sign in to a different account in each, and keep both open. Submit a guess in one window; after its score is saved, the other window's leaderboard updates without refreshing. The map selection itself is never sent over the WebSocket.
