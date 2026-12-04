@@ -103,7 +103,7 @@ app.post('/api/auth/create', async (req, res) => {
 
     const { user, token } = await createUser(normalizedEmail, password);
     setAuthCookie(res, token);
-    res.send({ email: user.email });
+    res.send({ email: user.email, hasLoggedInBefore: user.hasLoggedInBefore });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).send({ msg: 'Existing user' });
@@ -125,13 +125,14 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).send({ msg: loginFailureMessage });
     }
 
+    const hasLoggedInBefore = user.hasLoggedInBefore === true;
     const token = uuid.v4();
     await usersCollection.updateOne(
       { _id: user._id },
-      { $set: { tokenHash: hashAuthToken(token) } },
+      { $set: { tokenHash: hashAuthToken(token), hasLoggedInBefore: true } },
     );
     setAuthCookie(res, token);
-    res.send({ email: user.email });
+    res.send({ email: user.email, hasLoggedInBefore });
   } catch (error) {
     console.error('Unable to start the user session:', error);
     res.status(500).send({ msg: 'Could not save your session. Please try again.' });
@@ -159,7 +160,10 @@ app.delete('/api/auth/logout', async (req, res) => {
 });
 
 app.get('/api/user/me', verifyAuth, (req, res) => {
-  res.send({ email: req.authenticatedUser.email });
+  res.send({
+    email: req.authenticatedUser.email,
+    hasLoggedInBefore: req.authenticatedUser.hasLoggedInBefore === true,
+  });
 });
 
 app.get('/api/daily-challenge', verifyAuth, async (_req, res) => {
@@ -407,6 +411,7 @@ async function createUser(email, password) {
     email,
     password: await bcrypt.hash(password, 10),
     tokenHash: hashAuthToken(token),
+    hasLoggedInBefore: false,
   };
   await usersCollection.insertOne(user);
   return { user, token };

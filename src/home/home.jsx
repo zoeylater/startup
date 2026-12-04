@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-export default function Home({ user, hasPlayed }) {
+export default function Home({ user, hasLoggedInBefore, hasPlayed }) {
   const [showInstructions, setShowInstructions] = useState(true);
 
   return (
@@ -12,7 +12,7 @@ export default function Home({ user, hasPlayed }) {
           <h2 className="mb-3">Daily Music Challenge</h2>
 
           <p className="hero-pitch mb-0">
-            {user ? `Welcome back, ${user}! ` : ''}
+            {hasLoggedInBefore ? `Welcome back, ${user}! ` : ''}
             Think you can recognize a song and place it on the map? Listen to a
             song, guess where it comes from, and compete for a spot on the
             daily leaderboard.

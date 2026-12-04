@@ -119,6 +119,7 @@ function RequireUser({ user, children }) {
 
 export default function App() {
   const [user, setUser] = useState('');
+  const [hasLoggedInBefore, setHasLoggedInBefore] = useState(false);
   const [dailyTrack, setDailyTrack] = useState({
     musicMetadata: null,
     preview: null,
@@ -326,6 +327,7 @@ export default function App() {
         }
         if (active) {
           setUser(data.email);
+          setHasLoggedInBefore(data.hasLoggedInBefore === true);
         }
       } catch (error) {
         if (active) {
@@ -458,6 +460,7 @@ export default function App() {
     setArchiveTrack(null);
     setDailyDate(getMountainDateKey());
     setUser(data.email);
+    setHasLoggedInBefore(data.hasLoggedInBefore === true);
     setServiceError('');
     setActivity((current) => [`${getDisplayName(data.email)} joined the challenge.`, ...current].slice(0, 8));
     try {
@@ -483,6 +486,7 @@ export default function App() {
     setArchiveTrack(null);
     setDailyDate(getMountainDateKey());
     setUser('');
+    setHasLoggedInBefore(false);
     setServiceError('');
   }
 
@@ -671,7 +675,11 @@ export default function App() {
             path="/"
             element={(
               <RequireUser user={user}>
-                <Home user={user} hasPlayed={Boolean(guess)} />
+                <Home
+                  user={user}
+                  hasLoggedInBefore={hasLoggedInBefore}
+                  hasPlayed={Boolean(guess)}
+                />
               </RequireUser>
             )}
           />
